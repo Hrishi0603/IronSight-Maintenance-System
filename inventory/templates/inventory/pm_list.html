@@ -1,0 +1,55 @@
+{% extends 'inventory/base.html' %}
+{% block page_title %}PM Schedule{% endblock %}
+{% block header_title %}Preventive Maintenance Schedule{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-end align-items-center mb-3">
+    <a href="{% url 'pm-create' %}" class="btn btn-primary">Add New PM Schedule</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Equipment</th>
+                <th>Task</th>
+                <th>Frequency</th>
+                <th>Next Due Date</th>
+                <th class="text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pm in pm_schedules %}
+            <tr>
+                <td><a href="{% url 'equipment-detail' pm.equipment.pk %}">{{ pm.equipment.name }}</a></td>
+                <td>{{ pm.task_description }}</td>
+                <td>{{ pm.get_frequency_display }}</td>
+                <td>
+                    <!-- Highlight overdue tasks -->
+                    {% if pm.next_due_date < today %}
+                        <strong class="text-danger">{{ pm.next_due_date }} (Overdue)</strong>
+                    {% else %}
+                        {{ pm.next_due_date }}
+                    {% endif %}
+                </td>
+                <td class="text-center">
+                    <!-- "Complete" button is a mini-form for security (sends a POST request) -->
+                    <form action="{% url 'pm-complete' pm.pk %}" method="post" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-success" title="Mark as Complete">
+                            <i class="fa-solid fa-check"></i> Complete
+                        </button>
+                    </form>
+                    <a href="{% url 'pm-update' pm.pk %}" class="btn btn-sm btn-info" title="Edit Schedule"><i class="fa-solid fa-pencil"></i></a>
+                    <a href="{% url 'pm-delete' pm.pk %}" class="btn btn-sm btn-danger" title="Delete Schedule"><i class="fa-solid fa-trash-can"></i></a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="text-center">No PM tasks found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

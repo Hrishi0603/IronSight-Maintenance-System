@@ -1,0 +1,49 @@
+{% extends 'inventory/base.html' %}
+{% block page_title %}Equipment{% endblock %}
+{% block header_title %}Equipment List{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <span></span><!-- Empty span for alignment -->
+    <a href="{% url 'equipment-create' %}" class="btn btn-primary">Add New Equipment</a>
+</div>
+
+<!-- Search Form -->
+<form method="get" class="mb-4">
+    <div class="input-group">
+        <input type="text" name="q" class="form-control" placeholder="Search by name, ID, location..." value="{{ request.GET.q }}">
+        <button class="btn btn-outline-secondary" type="submit">Search</button>
+    </div>
+</form>
+
+<table class="table table-striped table-hover">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Equipment ID</th>
+            <th>Category</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for eq in equipments %}
+        <tr>
+            <td><a href="{{ eq.get_absolute_url }}">{{ eq.name }}</a></td>
+            <td>{{ eq.equipment_id }}</td>
+            <td>{{ eq.category.name|default:"N/A" }}</td>
+            <td>{{ eq.location }}</td>
+            <td>{% if eq.is_active %}Active{% else %}Inactive{% endif %}</td>
+            <td>
+                <a href="{% url 'equipment-update' eq.pk %}" class="btn btn-sm btn-info">Edit</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6" class="text-center">No equipment found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

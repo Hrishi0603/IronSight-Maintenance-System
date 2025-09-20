@@ -1,0 +1,66 @@
+{% extends 'inventory/base.html' %}
+{% block page_title %}{{ form_title }}{% endblock %}
+{% block header_title %}{{ form_title }}{% endblock %}
+
+{% block content %}
+<form method="post">
+    {% csrf_token %}
+    
+    <h4>Log Details</h4>
+    {{ form.as_p }}
+
+    <hr>
+    <h4>Parts Used</h4>
+    {{ parts_formset.management_form }}
+    <div id="parts-form-list">
+        {% for part_form in parts_formset %}
+        <div class="row align-items-center part-form mb-2">
+            <div class="col-md-6">{{ part_form.part }}</div>
+            <div class="col-md-3">{{ part_form.quantity_used }}</div>
+            <div class="col-md-2">
+                {% if part_form.instance.pk %}<label>Delete: {{ part_form.DELETE }}</label>{% endif %}
+            </div>
+            <div style="display:none">{{ part_form.id }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- ADD THIS BUTTON -->
+    <button type="button" id="add-part-btn" class="btn btn-sm btn-outline-info mt-2">
+        <i class="fa-solid fa-plus"></i> Add Another Part
+    </button>
+    
+    <br>
+    <button type="submit" class="btn btn-success mt-4">Save Record</button>
+    <a href="{{ request.META.HTTP_REFERER }}" class="btn btn-secondary mt-4">Cancel</a>
+</form>
+
+<!-- ADD THIS SCRIPT -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const addBtn = document.getElementById('add-part-btn');
+    const formList = document.getElementById('parts-form-list');
+    // Correctly target the management form input for the parts formset
+    const totalFormsInput = document.querySelector('input[name="partusage_set-TOTAL_FORMS"]');
+    
+    // Create a template from the initial empty form to clone new ones
+    const formTemplate = formList.querySelector('.part-form').cloneNode(true);
+    formTemplate.querySelectorAll('input, select').forEach(input => {
+        input.value = ''; // Clear values
+        if (input.type === 'checkbox') input.checked = false;
+        if (input.name.includes('quantity_used')) input.value = 1; // Default quantity to 1
+    });
+
+    addBtn.addEventListener('click', () => {
+        let formIndex = parseInt(totalFormsInput.value);
+        
+        let newForm = formTemplate.cloneNode(true);
+        // This regex is crucial for correctly updating formset numbering
+        newForm.innerHTML = newForm.innerHTML.replace(/partusage_set-\d+-/g, `partusage_set-${formIndex}-`);
+
+        formList.appendChild(newForm);
+        totalFormsInput.value = formIndex + 1; // Increment the management form counter
+    });
+});
+</script>
+{% endblock %}

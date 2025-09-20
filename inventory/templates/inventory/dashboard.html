@@ -1,0 +1,89 @@
+{% extends 'inventory/base.html' %}
+{% block page_title %}Dashboard{% endblock %}
+{% block header_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- === CARD 1: UPCOMING PREVENTIVE MAINTENANCE === -->
+    <div class="col-lg-6 col-xl-7">
+        <div class="card h-100">
+            <div class="card-header"><i class="fa-solid fa-calendar-check"></i> Upcoming PMs (Next 7 Days)</div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for pm in upcoming_pms %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <a href="{% url 'equipment-detail' pm.equipment.pk %}">{{ pm.equipment.name }}</a>
+                                <small class="d-block text-muted">{{ pm.task_description }}</small>
+                            </div>
+                            <span class="badge bg-warning text-dark">{{ pm.next_due_date|date:"D, M j" }}</span>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item">No preventive maintenance scheduled for the next 7 days.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- === CARD 2: LOW STOCK PARTS === -->
+    <div class="col-lg-6 col-xl-5">
+        <div class="card h-100">
+            <div class="card-header"><i class="fa-solid fa-triangle-exclamation"></i> Low Stock Parts</div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for part in low_stock_parts %}
+                        <li class="list-group-item">
+                            {{ part.name }} ({{ part.item_code }})
+                            <span class="float-end">Stock: <strong class="text-danger">{{ part.stock_quantity }}</strong></span>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item">No parts are low on stock.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-1">
+    <!-- === CARD 3: RECENT ACTIVITY === -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><i class="fa-solid fa-bolt"></i> Recent Activity</div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for record in recent_maintenance %}
+                        <li class="list-group-item">
+                           <a href="{% url 'equipment-detail' record.equipment.pk %}">{{ record.equipment.name }}</a>
+                           <small class="text-muted float-end">{{ record.date_performed|timesince }} ago</small>
+                           <small class="d-block text-muted">{{ record.problem_description|truncatewords:10 }}</small>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item">No recent maintenance records.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- === CARD 4: TOP PROBLEM EQUIPMENT === -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><i class="fa-solid fa-screwdriver-wrench"></i> Equipment with Most Breakdowns</div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for equipment in top_problem_equipment %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <a href="{% url 'equipment-detail' equipment.pk %}">{{ equipment.name }}</a>
+                            <span class="badge bg-danger rounded-pill">{{ equipment.breakdown_count }} Breakdowns</span>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item">No breakdown records found.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

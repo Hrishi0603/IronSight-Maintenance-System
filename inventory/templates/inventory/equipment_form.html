@@ -1,0 +1,68 @@
+
+{% extends 'inventory/base.html' %}
+{% block page_title %}{{ form_title }}{% endblock %}
+{% block header_title %}{{ form_title }}{% endblock %}
+
+{% block content %}
+<form method="post">
+    {% csrf_token %}
+
+    <h4>Standard Information</h4>
+    {{ form.as_p }}
+
+    <hr>
+    <h4>Custom Attributes</h4>
+
+    {{ attributes.management_form }} <!-- This is CRITICAL for the formset -->
+
+    <div id="attribute-form-list">
+        {% for attr_form in attributes %}
+        <div class="row attribute-form mb-2 align-items-center">
+            <div class="col-md-5">{{ attr_form.name }}</div>
+            <div class="col-md-5">{{ attr_form.value }}</div>
+            <div class="col-md-2">
+                {% if attr_form.instance.pk %}<label>Delete: {{ attr_form.DELETE }}</label>{% endif %}
+            </div>
+            <div style="display:none">{{ attr_form.id }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- THIS IS THE NEW BUTTON -->
+    <button type="button" id="add-attribute-btn" class="btn btn-sm btn-outline-info mt-2">
+        <i class="fa-solid fa-plus"></i> Add Another Attribute
+    </button>
+
+    <br>
+    <button type="submit" class="btn btn-success mt-4">Save Equipment</button>
+    <a href="{{ request.META.HTTP_REFERER|escape }}" class="btn btn-secondary mt-4">Cancel</a>
+</form>
+
+<!-- THIS IS THE NEW JAVASCRIPT LOGIC -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const addBtn = document.getElementById('add-attribute-btn');
+    const formList = document.getElementById('attribute-form-list');
+    const totalFormsInput = document.querySelector('input[name="custom_attributes-TOTAL_FORMS"]');
+    
+    // Create a template from the first form to clone new ones
+    const formTemplate = formList.querySelector('.attribute-form').cloneNode(true);
+    formTemplate.querySelectorAll('input, select').forEach(input => {
+        input.value = ''; // Clear values
+        if (input.type === 'checkbox') input.checked = false; // Uncheck delete box
+    });
+
+    addBtn.addEventListener('click', () => {
+        let formIndex = parseInt(totalFormsInput.value);
+        
+        let newForm = formTemplate.cloneNode(true);
+        newForm.innerHTML = newForm.innerHTML.replace(/__prefix__/g, formIndex); // For empty forms
+        newForm.innerHTML = newForm.innerHTML.replace(/-\d+-/g, `-${formIndex}-`); // For existing forms
+
+        formList.appendChild(newForm);
+        totalFormsInput.value = formIndex + 1;
+    });
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,324 @@
+/* --- Google Fonts --- */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Teko:wght@500;700&display=swap');
+
+/* --- CSS Variables for the NEW IronSight Theme --- */
+:root {
+    --color-background: #121212; /* Deeper black */
+    --color-surface: #1E1E1E;    /* Dark grey surface */
+    --color-sidebar: #0D0D0D;    /* Almost pure black */
+    --color-primary: #00BFFF;     /* Electric Cyan/Deep Sky Blue */
+    --color-primary-dark: #009ACD;
+    --color-text-light: #EAEAEA;
+    --color-text-dark: #121212;
+    --color-border: #2c2c2c;
+    --font-primary: 'Teko', sans-serif; /* Industrial Header Font */
+    --font-secondary: 'Poppins', sans-serif; /* Clean Body Font */
+}
+
+/* --- Base Styles --- */
+body {
+    background-color: var(--color-background);
+    color: var(--color-text-light);
+    font-family: var(--font-secondary);
+    margin: 0;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-primary);
+    color: var(--color-text-light);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+h2 { font-size: 2.5rem; }
+h4 { font-size: 1.8rem; }
+
+a {
+    color: var(--color-primary);
+    text-decoration: none;
+    transition: color 0.2s ease-in-out;
+}
+
+a:hover {
+    color: var(--color-primary-dark);
+}
+
+/* --- Pre-loader Animation --- */
+#loader {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    background: var(--color-sidebar);
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+#loader i {
+    font-size: 5rem;
+    color: var(--color-primary);
+    animation: rotate 2s linear infinite;
+}
+
+#loader.hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+/* --- Layout: Sidebar and Main Content --- */
+.sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 260px;
+    padding: 25px;
+    background-color: var(--color-sidebar);
+    border-right: 1px solid var(--color-border);
+}
+
+.sidebar-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.sidebar-header h4 {
+    font-size: 3.5rem; /* BIGGER IRONSIGHT TITLE */
+    color: var(--color-text-light);
+    margin: 0;
+    line-height: 1;
+}
+
+.sidebar-header h4 .icon {
+    color: var(--color-primary);
+}
+
+.sidebar a.nav-link {
+    color: var(--color-text-light);
+    padding: 12px 15px;
+    margin-bottom: 5px;
+    border-radius: 5px;
+    transition: all 0.2s ease-in-out;
+    transform: translateX(0);
+}
+
+/* Gimmick: Sidebar link hover animation */
+.sidebar a.nav-link:hover {
+    background-color: var(--color-primary);
+    color: var(--color-text-dark);
+    text-decoration: none;
+    transform: translateX(10px);
+}
+
+.sidebar a.nav-link i {
+    margin-right: 15px;
+}
+
+.main-content {
+    margin-left: 270px;
+    padding: 25px;
+    /* Gimmick: Page content fade-in animation */
+    animation: fadeIn 0.6s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.page-header {
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 15px;
+    margin-bottom: 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* --- Components: Cards, Tables, Forms, Buttons --- */
+.card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+}
+
+.card-header {
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    font-family: var(--font-primary);
+    font-size: 1.5rem;
+}
+
+.table > :not(caption) > * > * {
+    background-color: var(--color-surface);
+    color: var(--color-text-light);
+    border-color: var(--color-border);
+}
+
+.table-hover > tbody > tr:hover > * {
+    background-color: #2a2a2a;
+    color: var(--color-primary);
+}
+
+.form-control, .form-select {
+    background-color: var(--color-background);
+    color: var(--color-text-light);
+    border: 1px solid var(--color-border);
+}
+
+.form-control:focus, .form-select:focus {
+    background-color: var(--color-background);
+    color: var(--color-text-light);
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 0.25rem rgba(0, 191, 255, 0.25);
+}
+
+.btn {
+    font-family: var(--font-primary);
+    font-size: 1.2rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-radius: 5px;
+    padding: 8px 20px;
+    transition: all 0.2s ease-in-out;
+}
+
+.btn-primary {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-text-dark);
+}
+
+.btn-primary:hover {
+    background-color: var(--color-primary-dark);
+    border-color: var(--color-primary-dark);
+    color: var(--color-text-dark);
+    transform: scale(1.05);
+    box-shadow: 0 0 15px rgba(0, 191, 255, 0.4);
+}
+
+/* --- Enhanced Dashboard Stat Cards --- */
+.stat-card {
+    background: linear-gradient(145deg, #2a2a2a, var(--color-surface));
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 25px;
+    display: flex;
+    align-items: center;
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+/* Gimmick: Card hover animation */
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0 20px rgba(0, 191, 255, 0.2);
+}
+
+.stat-card-icon {
+    font-size: 3rem;
+    color: var(--color-primary);
+    margin-right: 20px;
+}
+
+.stat-card-info h5 {
+    font-family: var(--font-secondary);
+    color: #aaa;
+    font-size: 0.9rem;
+}
+
+.stat-card-info p {
+    font-family: var(--font-primary);
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #fff;
+}
+
+/* --- Login Page --- */
+.login-container {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: url('https://www.transparenttextures.com/patterns/carbon-fibre-v2.png'), var(--color-background);
+}
+
+.login-box {
+    width: 100%;
+    max-width: 420px;
+    padding: 40px;
+    background-color: var(--color-surface);
+    border-radius: 10px;
+    border-top: 5px solid var(--color-primary);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+}
+
+.login-header { text-align: center; margin-bottom: 30px; }
+.login-header h2 { font-size: 4rem; }
+.login-header h2 .icon { color: var(--color-primary); }
+.login-header p { color: #aaa; }
+
+@keyframes rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+
+
+/* --- APPEND THIS TO THE BOTTOM OF YOUR EXISTING CSS FILE --- */
+
+/* --- Gimmick: Pulsing "Power On" Animation for Logo --- */
+.sidebar-header h4 .icon {
+    animation: pulse 3s infinite ease-in-out;
+}
+
+@keyframes pulse {
+    0% { text-shadow: 0 0 5px rgba(0, 191, 255, 0.5); }
+    50% { text-shadow: 0 0 20px rgba(0, 191, 255, 1); }
+    100% { text-shadow: 0 0 5px rgba(0, 191, 255, 0.5); }
+}
+
+/* --- Gimmick: Animated Drawing Border on Hover --- */
+.btn-primary {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-primary::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 2px;
+    background: linear-gradient(90deg, transparent, #fff);
+    transition: left 0.4s;
+}
+
+.btn-primary:hover::before {
+    left: 100%;
+}
+
+/* --- NEW LOGIN PAGE STYLES --- */
+.input-group-custom {
+    margin-bottom: 1.5rem;
+    text-align: center; /* Center the label */
+}
+
+.input-group-custom label {
+    font-size: 0.9rem;
+    color: #aaa;
+    margin-bottom: 8px; /* More space for the label */
+    display: block;
+}
+
+.input-group-custom .form-control {
+    height: 50px;
+    font-size: 1.1rem;
+    text-align: center; /* Center the text the user types */
+    padding-left: 15px; /* Reset padding since there's no icon */
+    padding-right: 15px;
+}
+
+/* When the input is focused, make the icon and border glow */
+.input-group-custom .form-control:focus + .form-icon {
+    color: var(--color-primary);
+}

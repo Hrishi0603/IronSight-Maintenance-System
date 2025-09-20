@@ -1,0 +1,14 @@
+{% extends 'inventory/base.html' %}
+{% block page_title %}Confirm Delete{% endblock %}
+{% block header_title %}Confirm Delete PM Schedule{% endblock %}
+
+{% block content %}
+<p>Are you sure you want to delete the PM schedule for <strong>{{ object.equipment.name }}</strong>?</p>
+<p><strong>Task:</strong> {{ object.task_description }}</p>
+
+<form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Confirm Delete</button>
+    <a href="{% url 'pm-list' %}" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'inventorybase.html' %}
+{% block page_title %}Failure Analysis{% endblock %}
+{% block header_title %}Site-Wide Failure Analysis{% endblock %}
+
+{% block content %}
+div class=card
+    div class=card-header
+        Top 15 Most Common Failures Across All Equipment
+    div
+    div class=card-body
+        p class=text-mutedThis dashboard helps identify systemic issues by highlighting the most frequently occurring problems across the entire facility.p
+        
+        {% if top_failures %}
+            table class=table table-striped table-hover
+                thead
+                    tr
+                        th#th
+                        thProblem Descriptionth
+                        th class=text-centerTotal Occurrencesth
+                    tr
+                thead
+                tbody
+                    {% for problem, count in top_failures %}
+                        tr
+                            td{{ forloop.counter }}td
+                            td{{ problemcapfirst }}td
+                            td class=text-center{{ count }}td
+                        tr
+                    {% endfor %}
+                tbody
+            table
+        {% else %}
+            pNo maintenance data available to analyze.p
+        {% endif %}
+    div
+div
+{% endblock %}

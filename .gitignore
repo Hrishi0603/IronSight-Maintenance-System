@@ -1,0 +1,38 @@
+# Django #
+##########
+*.log
+*.pot
+*.pyc
+__pycache__/
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Media files #
+#############
+media/
+
+# Static files #
+##############
+staticfiles/
+
+# Virtual Environment #
+#####################
+venv/
+env/
+.venv/
+*/venv/
+*/env/
+*/.venv/
+
+# IDE / Editor files #
+######################
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Python #
+##########
+*.egg-info/
+.DS_Store

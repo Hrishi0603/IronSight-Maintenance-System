@@ -1,0 +1,25 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Logged Out - IronSight</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'inventory/css/style.css' %}">
+</head>
+<body>
+
+    <div class="login-container">
+        <div class="login-box text-center">
+            <div class="login-header">
+                <i class="fa-solid fa-power-off" style="animation: none;"></i> <!-- No animation here -->
+                <h2>Logged Out</h2>
+                <p>You have been successfully logged out.</p>
+            </div>
+            <a href="{% url 'login' %}" class="btn btn-primary w-100">Login Again</a>
+        </div>
+    </div>
+
+</body>
+</html>

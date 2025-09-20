@@ -1,0 +1,14 @@
+{% extends 'inventory/base.html' %}
+{% block page_title %}Confirm Delete{% endblock %}
+{% block header_title %}Confirm Delete Part{% endblock %}
+
+{% block content %}
+<p>Are you sure you want to delete the part: <strong>{{ object.name }} ({{ object.item_code }})</strong>?</p>
+<p class="text-danger">Warning: Deleting a part is permanent and cannot be undone.</p>
+
+<form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Confirm Delete</button>
+    <a href="{% url 'part-list' %}" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}
