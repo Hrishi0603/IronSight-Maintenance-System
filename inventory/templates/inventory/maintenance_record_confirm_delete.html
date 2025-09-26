@@ -1,0 +1,21 @@
+{% extends 'inventory/base.html' %}
+{% block page_title %}Confirm Delete{% endblock %}
+{% block header_title %}Confirm Delete Maintenance Record{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-body">
+        <p class="fs-5">Are you sure you want to delete the maintenance record for <strong>{{ object.equipment.name }}</strong> performed on <strong>{{ object.date_performed|date:"Y-m-d" }}</strong>?</p>
+        <hr>
+        <p><strong>Problem:</strong> {{ object.problem_description }}</p>
+        <p><strong>Action Taken:</strong> {{ object.corrective_action }}</p>
+        <p class="text-danger mt-3"><strong>Warning: This action is permanent and cannot be undone.</strong></p>
+
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Confirm Delete</button>
+            <a href="{% url 'equipment-detail' object.equipment.pk %}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

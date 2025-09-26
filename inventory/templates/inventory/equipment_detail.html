@@ -12,19 +12,13 @@
 
 <div class="row g-4">
     <div class="col-lg-7">
-        <!-- === SECTION 1: Standard Details === -->
         <h4>Details</h4>
         <ul>
             <li><strong>Equipment ID:</strong> {{ object.equipment_id }}</li>
-            <li><strong>Category:</strong> {{ object.category.name|default:"N/A" }}</li>
             <li><strong>Location:</strong> {{ object.location }}</li>
-            <li><strong>Manufacturer:</strong> {{ object.manufacturer|default:"N/A" }}</li>
-            <li><strong>Model Number:</strong> {{ object.model_number|default:"N/A" }}</li>
-            <li><strong>Serial Number:</strong> {{ object.serial_number|default:"N/A" }}</li>
-            <li><strong>Status:</strong> {% if object.is_active %}Active{% else %}Inactive{% endif %}</li>
+            <!-- ... add any other details you want here ... -->
         </ul>
         <hr>
-        <!-- === SECTION 2: Custom Attributes === -->
         <h4>Custom Attributes</h4>
         <ul>
             {% for attr in object.custom_attributes.all %}
@@ -35,14 +29,14 @@
         </ul>
     </div>
     <div class="col-lg-5">
-        <!-- === SECTION 3: Failure Analysis Card === -->
+        <!-- === NEW: INTERACTIVE FAILURE ANALYSIS CARD === -->
         <div class="card">
             <div class="card-header"><i class="fa-solid fa-magnifying-glass-chart"></i> Failure Analysis</div>
             <div class="card-body" style="max-height: 300px; overflow-y: auto;">
                 {% if failure_analysis %}
                     <p class="text-muted small">Click a problem to filter the history below.</p>
                     <table class="table table-sm table-hover">
-                        <thead><tr><th>Recurring Problem</th><th class="text-center">Count</th></tr></thead>
+                        <thead><tr><th>Recurring Problem (Breakdowns Only)</th><th class="text-center">Count</th></tr></thead>
                         <tbody>
                             {% for problem, count in failure_analysis %}
                                 {% if count > 1 %}
@@ -69,55 +63,33 @@
     <button id="show-all-btn" class="btn btn-sm btn-outline-info" style="display: none;">Show All Records</button>
 </div>
 
-<!-- === SECTION 4: Maintenance History Table === -->
 <div class="table-responsive mt-3">
-<!-- REPLACE the entire <table class="table table-bordered"> with this -->
-<table class="table table-bordered">
-    <thead class="table-light">
-        <tr>
-            <th>Date</th>
-            <th>Type</th>
-            <th>Problem Description</th>
-            <th>Corrective Action</th>
-            <th>Technicians</th>
-            <th>Cost</th>
-            <th class="text-center">Actions</th>
-        </tr>
-    </thead>
-    <tbody id="maintenance-history-body">
-    {% for record in display_records %}
-        <tr class="history-row">
-            <td>{{ record.date_performed|date:"Y-m-d H:i" }}</td>
-            <td>{{ record.get_maintenance_type_display }}</td>
-            <td class="problem-cell">{{ record.problem_description }}</td>
-            <td>{{ record.corrective_action }}</td>
-            <td>
-                <!-- CORRECTED TECHNICIAN DISPLAY LOGIC -->
-                {% for tech in record.technicians.all %}
-                    {{ tech.username }}{% if not forloop.last or record.external_technicians %}, {% endif %}
-                {% endfor %}
-                {% if record.external_technicians %}
-                    <span class="text-muted"><em>{{ record.external_technicians }}</em></span>
-                {% endif %}
-                {% if not record.technicians.all and not record.external_technicians %}
-                    N/A
-                {% endif %}
-            </td>
-            <td>${{ record.total_cost }}</td>
-            <!-- NEW ICON BUTTONS -->
-            <td class="text-center">
-                <a href="{% url 'maintenance-update' record.pk %}" class="text-info me-2" title="Edit"><i class="fa-solid fa-pencil"></i></a>
-                <a href="{% url 'maintenance-delete' record.pk %}" class="text-danger" title="Delete"><i class="fa-solid fa-trash-can"></i></a>
-            </td>
-        </tr>
-    {% empty %}
-        <tr><td colspan="7" class="text-center">No maintenance history found.</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
+    <table class="table table-bordered">
+        <thead class="table-light"><tr><th>Date</th><th>Type</th><th>Problem Description</th><th>Corrective Action</th><th>Technicians</th><th>Cost</th><th class="text-center">Actions</th></tr></thead>
+        <tbody id="maintenance-history-body">
+        {% for record in display_records %}
+            <tr class="history-row">
+                <td>{{ record.date_performed|date:"Y-m-d H:i" }}</td>
+                <td>{{ record.get_maintenance_type_display }}</td>
+                <td class="problem-cell">{{ record.problem_description }}</td>
+                <td>{{ record.corrective_action }}</td>
+                <td>
+                    {% for tech in record.technicians.all %}{{ tech.username }}{% if not forloop.last or record.external_technicians %}, {% endif %}{% endfor %}{% if record.external_technicians %}<span class="text-muted"><em>{{ record.external_technicians }}</em></span>{% endif %}{% if not record.technicians.all and not record.external_technicians %}N/A{% endif %}
+                </td>
+                <td>${{ record.total_cost }}</td>
+                <td class="text-center">
+                    <a href="{% url 'maintenance-update' record.pk %}" class="text-info me-2" title="Edit"><i class="fa-solid fa-pencil"></i></a>
+                    <a href="{% url 'maintenance-delete' record.pk %}" class="text-danger" title="Delete"><i class="fa-solid fa-trash-can"></i></a>
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="7" class="text-center">No maintenance history found.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
 </div>
 
-<!-- JAVASCRIPT FOR INTERACTIVE FILTERING -->
+<!-- === NEW: JAVASCRIPT FOR INTERACTIVE FILTERING === -->
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const filterLinks = document.querySelectorAll('.problem-filter-link');
@@ -132,20 +104,20 @@ document.addEventListener('DOMContentLoaded', () => {
             historyRows.forEach(row => {
                 const problemCellText = row.querySelector('.problem-cell').textContent.toLowerCase().trim();
                 if (problemCellText === problemToFilter) {
-                    row.style.display = '';
+                    row.style.display = ''; // Show this row
                 } else {
-                    row.style.display = 'none';
+                    row.style.display = 'none'; // Hide this row
                 }
             });
-            showAllBtn.style.display = 'inline-block';
+            showAllBtn.style.display = 'inline-block'; // Show the reset button
         });
     });
 
     showAllBtn.addEventListener('click', () => {
         historyRows.forEach(row => {
-            row.style.display = '';
+            row.style.display = ''; // Show all rows
         });
-        showAllBtn.style.display = 'none';
+        showAllBtn.style.display = 'none'; // Hide the reset button
     });
 });
 </script>

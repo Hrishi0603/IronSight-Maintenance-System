@@ -1,0 +1,43 @@
+{% extends 'inventory/base.html' %}
+{% block page_title %}Cost Analysis{% endblock %}
+{% block header_title %}Maintenance Cost Analysis{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        Equipment Ranked by Total Parts Cost
+    </div>
+    <div class="card-body">
+        <p class="text-muted">This dashboard helps identify the most expensive equipment to maintain based on the total cost of parts consumed in maintenance records. Use this data to make strategic decisions about repairs, overhauls, and replacements.</p>
+        
+        {% if equipment_costs %}
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Equipment Name</th>
+                        <th class="text-end">Total Parts Cost</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- The loop variable is now a dictionary -->
+                    {% for item in equipment_costs %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>
+                                <!-- Access data using dictionary keys with double underscores -->
+                                <a href="{% url 'equipment-detail' item.equipment__id %}">
+                                    {{ item.equipment__name }}
+                                </a>
+                            </td>
+                            <td class="text-end">${{ item.total_parts_cost|floatformat:2 }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No maintenance costs have been recorded yet. Ensure parts have prices and are added to maintenance records.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

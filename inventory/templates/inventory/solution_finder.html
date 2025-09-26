@@ -1,0 +1,49 @@
+{% extends 'inventory/base.html' %}
+{% block page_title %}Solution Finder{% endblock %}
+{% block header_title %}Knowledge Base & Solution Finder{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body">
+        <p class="text-muted">Search for a problem (e.g., "leakage", "abnormal noise", "filter chocked") to find the most common solutions applied in the past.</p>
+        <form method="get">
+            <div class="input-group">
+                <input type="text" name="q" class="form-control" placeholder="Enter a problem keyword..." value="{{ query|default:'' }}">
+                <button class="btn btn-primary" type="submit"><i class="fa-solid fa-search"></i> Find Solutions</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if query %}
+<div class="card">
+    <div class="card-header">
+        Solutions for problems containing: "{{ query }}"
+    </div>
+    <div class="card-body">
+        {% if solutions %}
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Common Corrective Action / Solution</th>
+                        <th class="text-center">Times Applied</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for action, count in solutions %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ action|capfirst }}</td>
+                            <td class="text-center">{{ count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No historical solutions found for this problem. Try a broader keyword.</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

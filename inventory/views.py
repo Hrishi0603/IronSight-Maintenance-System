@@ -3,14 +3,14 @@ from django.shortcuts import render, redirect
 from django.views.generic import TemplateView, ListView, DetailView, CreateView, UpdateView, DeleteView
 from django.urls import reverse_lazy
 from django.db import models, transaction
-from django.db.models import Q, Count # <-- THIS LINE MUST INCLUDE COUNT
+from django.db.models import Q, Count, Sum # <-- THIS LINE MUST INCLUDE COUNT
 from collections import Counter
 from datetime import date, timedelta
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from dateutil.relativedelta import relativedelta
 from datetime import date
-
+import re
 
 from .models import (
     Equipment, Part, MaintenanceRecord, PreventiveMaintenance, 
@@ -77,25 +77,25 @@ class EquipmentDetailView(DetailView):
             equipment=self.object
         ).order_by('-date_performed')
 
-        # Perform the failure analysis on non-preventive records
+        # --- FAILURE ANALYSIS LOGIC ---
+        # 1. Filter out preventive maintenance to focus on breakdowns
         non_preventive_records = [rec for rec in all_records if rec.maintenance_type != 'Preventive']
+        
+        # 2. Normalize problem descriptions for accurate counting
         normalized_problems = [rec.problem_description.strip().lower() for rec in non_preventive_records]
+        
+        # 3. Count the occurrences of each unique problem
         problem_counts = Counter(normalized_problems)
         
+        # 4. Pass the sorted list of (problem, count) tuples to the template
         context['failure_analysis'] = problem_counts.most_common()
 
-        # --- CORRECTED FILTERING LOGIC ---
-        problem_filter = self.request.GET.get('problem_filter')
-        if problem_filter:
-            # Use a NEW, UNIQUE variable name: 'display_records'
-            context['display_records'] = all_records.filter(problem_description__iexact=problem_filter)
-            context['active_filter'] = problem_filter
-        else:
-            # Also use the NEW variable name here
-            context['display_records'] = all_records
+        # We will now always pass the full history to the template,
+        # and let JavaScript handle the filtering for a faster user experience.
+        context['display_records'] = all_records
 
         return context
-    
+        
 class EquipmentCreateView(CreateView):
     model = Equipment
     form_class = EquipmentForm
@@ -279,27 +279,127 @@ class PreventiveMaintenanceListView(ListView):
     context_object_name = 'pm_schedules'
 
 
+# ... (at the end of the file)
+
+# --- RESTORE THIS VIEW IF IT WAS DELETED ---
+class PredictiveAnalysisView(TemplateView):
+    template_name = 'inventory/predictive_analysis.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        potential_pms = MaintenanceRecord.objects.filter(
+            maintenance_type='Corrective'
+        ).values(
+            'equipment__id', 
+            'equipment__name', 
+            'problem_description', 
+            'corrective_action'
+        ).annotate(
+            occurrence_count=Count('id')
+        ).filter(
+            occurrence_count__gt=1
+        ).order_by('-occurrence_count')
+
+        suggestions = []
+        for item in potential_pms:
+            existing_pm_exists = PreventiveMaintenance.objects.filter(
+                equipment_id=item['equipment__id'],
+                task_description__icontains=item['corrective_action']
+            ).exists()
+            if not existing_pm_exists:
+                suggestions.append(item)
+
+        context['pm_suggestions'] = suggestions
+        return context
+
+# --- ENSURE PreventiveMaintenanceCreateView IS CORRECT ---
+class PreventiveMaintenanceCreateView(CreateView):
+    model = PreventiveMaintenance
+    template_name = 'inventory/generic_form.html'
+    fields = ['equipment', 'task_description', 'frequency', 'next_due_date']
+    success_url = reverse_lazy('pm-list')
+
+    # This method is crucial for the feature to work
+    def get_initial(self):
+        initial = super().get_initial()
+        equipment_id = self.request.GET.get('equipment')
+        task_description = self.request.GET.get('task')
+        if equipment_id:
+            initial['equipment'] = equipment_id
+        if task_description:
+            initial['task_description'] = task_description
+        return initial
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['form_title'] = 'Add New PM Schedule'
+        return context
+
+# --- REPLACE your existing FailureAnalysisView with this ---
 class FailureAnalysisView(TemplateView):
     template_name = 'inventory/failure_analysis.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        # Get all non-preventive records from the entire system
+        # --- Keyword Analysis Logic (always runs) ---
+        STOP_WORDS = set(['a', 'an', 'the', 'is', 'was', 'be', 'to', 'of', 'in', 'it', 'and', 'or', 'for', 'on', 'with', 'as', 'by', 'at', 'from'])
         records = MaintenanceRecord.objects.exclude(maintenance_type='Preventive')
+        all_words = []
+        for desc in records.values_list('problem_description', flat=True):
+            words = re.findall(r'\b\w+\b', desc.lower())
+            all_words.extend([word for word in words if word not in STOP_WORDS and len(word) > 2])
+        keyword_counts = Counter(all_words)
+        context['top_keywords'] = keyword_counts.most_common(30)
 
-        # Normalize and count all problem descriptions
-        normalized_problems = [rec.problem_description.strip().lower() for rec in records]
-        problem_counts = Counter(normalized_problems)
+        # --- Main Analysis Logic ---
+        selected_keyword = self.request.GET.get('keyword')
+        if selected_keyword:
+            # If a keyword is selected, show equipment summary for that keyword
+            context['selected_keyword'] = selected_keyword
+            filtered_records = records.filter(problem_description__icontains=selected_keyword)
+            equipment_summary = filtered_records.values(
+                'equipment__id', 'equipment__name'
+            ).annotate(
+                occurrence_count=Count('id')
+            ).order_by('-occurrence_count')
+            context['analysis_results'] = equipment_summary
+            context['analysis_mode'] = 'keyword' # Tell the template which view we're in
+        else:
+            # By default, show the top full problem descriptions
+            top_failures = records.values(
+                'equipment__name', 'equipment__id', 'problem_description'
+            ).annotate(
+                occurrence_count=Count('id')
+            ).order_by('-occurrence_count')[:20]
+            context['analysis_results'] = top_failures
+            context['analysis_mode'] = 'detail' # Tell the template which view we're in
 
-        # Get the top 15 most common problems across all equipment
-        context['top_failures'] = problem_counts.most_common(15)
         return context
     
+class PartUsageAnalysisView(TemplateView):
+    template_name = 'inventory/part_usage_analysis.html'
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
 
-# --- NEW: MAINTENANCE UPDATE VIEW ---
-# In views.py, find MaintenanceRecordUpdateView and REPLACE it with this
+        # --- DATABASE QUERY ---
+        # 1. We start with the PartUsage model, which links parts to maintenance records.
+        # 2. .values() groups the data by the part's name and its ID (for linking).
+        # 3. .annotate() creates a new field 'total_quantity_used' by summing up the 'quantity_used' for each group.
+        # 4. .order_by() sorts the results to show the most used parts first.
+        most_used_parts = PartUsage.objects.values(
+            'part__name', 'part__id', 'part__item_code'
+        ).annotate(
+            total_quantity_used=Count('quantity_used')
+        ).order_by(
+            '-total_quantity_used'
+        )[:20] # Get the top 20 most used parts
+
+        context['most_used_parts'] = most_used_parts
+        
+        return context
 
 class MaintenanceRecordUpdateView(UpdateView):
     model = MaintenanceRecord
@@ -354,11 +454,23 @@ class MaintenanceRecordDeleteView(DeleteView):
         return reverse_lazy('equipment-detail', kwargs={'pk': self.object.equipment.pk})
     
 
+# --- UPDATE PreventiveMaintenanceCreateView ---
 class PreventiveMaintenanceCreateView(CreateView):
     model = PreventiveMaintenance
     template_name = 'inventory/generic_form.html'
     fields = ['equipment', 'task_description', 'frequency', 'next_due_date']
     success_url = reverse_lazy('pm-list')
+
+    # Add this method to pre-fill the form
+    def get_initial(self):
+        initial = super().get_initial()
+        equipment_id = self.request.GET.get('equipment')
+        task_description = self.request.GET.get('task')
+        if equipment_id:
+            initial['equipment'] = equipment_id
+        if task_description:
+            initial['task_description'] = task_description
+        return initial
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -381,6 +493,152 @@ class PreventiveMaintenanceDeleteView(DeleteView):
     template_name = 'inventory/pm_confirm_delete.html' # We'll create this
     success_url = reverse_lazy('pm-list')
 
+# ... (at the end of the file)
+
+# --- NEW: PREDICTIVE ANALYSIS VIEW ---
+class PredictiveAnalysisView(TemplateView):
+    template_name = 'inventory/predictive_analysis.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # --- THE PREDICTIVE QUERY ---
+        # Find groups of identical corrective maintenance jobs on the same equipment
+        potential_pms = MaintenanceRecord.objects.filter(
+            maintenance_type='Corrective'
+        ).values(
+            'equipment__id', 
+            'equipment__name', 
+            'problem_description', 
+            'corrective_action'
+        ).annotate(
+            occurrence_count=Count('id')
+        ).filter(
+            occurrence_count__gt=1 # Only show problems that have happened more than once
+        ).order_by('-occurrence_count')
+
+        # Now, for each suggestion, check if a similar PM already exists
+        suggestions = []
+        for item in potential_pms:
+            # Check if a PM schedule with this task already exists for this equipment
+            existing_pm_exists = PreventiveMaintenance.objects.filter(
+                equipment_id=item['equipment__id'],
+                task_description__icontains=item['corrective_action'] # Check if action is in a task
+            ).exists()
+            
+            # Only add it to the suggestion list if a PM does NOT already exist
+            if not existing_pm_exists:
+                suggestions.append(item)
+
+        context['pm_suggestions'] = suggestions
+        return context
+    
+# ... (at the end of the file)
+
+# --- NEW: KEYWORD-BASED FAILURE ANALYSIS VIEW ---
+class ProblemKeywordAnalysisView(TemplateView):
+    template_name = 'inventory/problem_keyword_analysis.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # Common words to ignore in the analysis
+        STOP_WORDS = set([
+            'a', 'an', 'the', 'is', 'was', 'be', 'to', 'of', 'in', 'it', 
+            'and', 'or', 'for', 'on', 'with', 'as', 'by', 'at', 'from'
+        ])
+
+        # Get all non-preventive maintenance records
+        records = MaintenanceRecord.objects.exclude(maintenance_type='Preventive')
+
+        # --- Keyword Analysis ---
+        all_words = []
+        # Use regex to split descriptions into words, removing punctuation
+        for desc in records.values_list('problem_description', flat=True):
+            words = re.findall(r'\b\w+\b', desc.lower())
+            # Add words to the list if they are not stop words and are long enough
+            all_words.extend([word for word in words if word not in STOP_WORDS and len(word) > 2])
+        
+        keyword_counts = Counter(all_words)
+        context['top_keywords'] = keyword_counts.most_common(25) # Top 25 keywords
+
+        # --- Filtering by Keyword ---
+        selected_keyword = self.request.GET.get('keyword')
+        if selected_keyword:
+            context['selected_keyword'] = selected_keyword
+            # Find all records where the problem description contains the keyword
+            filtered_records = records.filter(problem_description__icontains=selected_keyword)
+            
+            # Group these filtered records by equipment to see which machines are most affected
+            equipment_summary = filtered_records.values(
+                'equipment__id', 'equipment__name'
+            ).annotate(
+                keyword_count=Count('id')
+            ).order_by('-keyword_count')
+            
+            context['equipment_summary'] = equipment_summary
+
+        return context
+    
+class CostAnalysisView(TemplateView):
+    template_name = 'inventory/cost_analysis.html'
+
+# In your CostAnalysisView class...
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # --- THIS IS THE CORRECTED QUERY ---
+        # 1. Start with MaintenanceRecord, which has the cost data directly.
+        # 2. .values() groups the records by the equipment they belong to.
+        # 3. .annotate() sums up the 'total_cost' for each of these equipment groups.
+        # 4. .order_by() sorts the groups to show the most expensive first.
+        # 5. We also select the equipment name and ID so we can use them in the template.
+        equipment_costs = MaintenanceRecord.objects.values(
+            'equipment__name', 
+            'equipment__id'
+        ).annotate(
+            total_parts_cost=Sum('total_cost')
+        ).filter(
+            total_parts_cost__gt=0
+        ).order_by(
+            '-total_parts_cost'
+        )
+
+        context['equipment_costs'] = equipment_costs
+        return context
+    
+# ... (at the end of the file)
+
+# --- NEW: SOLUTION FINDER / KNOWLEDGE BASE VIEW ---
+class SolutionFinderView(TemplateView):
+    template_name = 'inventory/solution_finder.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        
+        # Get the search query from the URL
+        query = self.request.GET.get('q')
+        context['query'] = query
+
+        if query:
+            # Find all records where the problem description contains the search query
+            relevant_records = MaintenanceRecord.objects.filter(
+                problem_description__icontains=query
+            ).exclude(maintenance_type='Preventive')
+
+            # --- ANALYSIS ---
+            # Now, from those relevant records, count the occurrences of each corrective action
+            # We normalize the text for more accurate counting
+            normalized_actions = [
+                rec.corrective_action.strip().lower() for rec in relevant_records
+            ]
+            action_counts = Counter(normalized_actions)
+
+            # Pass the sorted list of (action, count) tuples to the template
+            context['solutions'] = action_counts.most_common()
+
+        return context
 
 # --- NEW: VIEW TO HANDLE THE "COMPLETE PM" ACTION ---
 @login_required

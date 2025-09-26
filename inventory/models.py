@@ -65,6 +65,8 @@ class MaintenanceRecord(models.Model):
     corrective_action = models.TextField(help_text="Describe the work that was performed.")
     # date_performed = models.DateTimeField(auto_now_add=True)
     date_performed = models.DateTimeField(default=timezone.now)
+    total_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0.00, help_text="Total cost of parts used for this job")
+
 
     notes = models.TextField(blank=True)
     parts_used = models.ManyToManyField(Part, through='PartUsage', blank=True)

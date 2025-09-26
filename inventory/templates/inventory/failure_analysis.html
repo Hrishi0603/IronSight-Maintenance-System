@@ -1,37 +1,78 @@
-{% extends 'inventorybase.html' %}
+{% extends 'inventory/base.html' %}
 {% block page_title %}Failure Analysis{% endblock %}
 {% block header_title %}Site-Wide Failure Analysis{% endblock %}
 
 {% block content %}
-div class=card
-    div class=card-header
-        Top 15 Most Common Failures Across All Equipment
-    div
-    div class=card-body
-        p class=text-mutedThis dashboard helps identify systemic issues by highlighting the most frequently occurring problems across the entire facility.p
-        
-        {% if top_failures %}
-            table class=table table-striped table-hover
-                thead
-                    tr
-                        th#th
-                        thProblem Descriptionth
-                        th class=text-centerTotal Occurrencesth
-                    tr
-                thead
-                tbody
-                    {% for problem, count in top_failures %}
-                        tr
-                            td{{ forloop.counter }}td
-                            td{{ problemcapfirst }}td
-                            td class=text-center{{ count }}td
-                        tr
+<div class="row g-4">
+    <!-- === Keyword & Controls Card === -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">Analysis Tools</div>
+            <div class="card-body">
+                <h5 class="card-title">Top Keywords</h5>
+                <p class="text-muted small">Click a keyword to filter the results.</p>
+                <div>
+                    {% for keyword, count in top_keywords %}
+                        <a href="?keyword={{ keyword }}" class="btn btn-sm {% if selected_keyword == keyword %}btn-primary{% else %}btn-outline-secondary{% endif %} me-1 mb-1">
+                            {{ keyword|capfirst }} <span class="badge bg-dark">{{ count }}</span>
+                        </a>
                     {% endfor %}
-                tbody
-            table
-        {% else %}
-            pNo maintenance data available to analyze.p
-        {% endif %}
-    div
-div
+                </div>
+                <hr>
+                <!-- This button clears the keyword filter -->
+                <a href="{% url 'failure-analysis' %}" class="btn btn-info w-100">Show All Recurring Problems</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- === Main Results Card === -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <!-- The header changes based on the mode -->
+                {% if analysis_mode == 'keyword' %}
+                    Equipment Affected by Keyword: "{{ selected_keyword|capfirst }}"
+                {% else %}
+                    Top 20 Most Common Failures by Equipment
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if analysis_results %}
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                {% if analysis_mode == 'detail' %}
+                                    <th>Problem Description</th>
+                                {% endif %}
+                                <th>Equipment</th>
+                                <th class="text-center">Occurrences</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in analysis_results %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    
+                                    {% if analysis_mode == 'detail' %}
+                                        <td>{{ item.problem_description|capfirst }}</td>
+                                    {% endif %}
+                                    
+                                    <td>
+                                        <a href="{% url 'equipment-detail' item.equipment__id %}">
+                                            {{ item.equipment__name }}
+                                        </a>
+                                    </td>
+                                    <td class="text-center">{{ item.occurrence_count }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p>No analysis results found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

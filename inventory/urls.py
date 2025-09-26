@@ -22,6 +22,12 @@ from .views import (
     PreventiveMaintenanceUpdateView, # <-- IMPORT
     PreventiveMaintenanceDeleteView, # <-- IMPORT
     complete_pm_view,                # <-- IMPORT 
+    PartUsageAnalysisView, # <-- IMPORT THIS
+    PredictiveAnalysisView, # <-- IMPORT
+    CostAnalysisView, # <-- IMPORT
+    SolutionFinderView, # <-- IMPORT
+
+
 )
 
 urlpatterns = [
@@ -53,7 +59,7 @@ urlpatterns = [
     path('parts/<int:pk>/delete/', PartDeleteView.as_view(), name='part-delete'),
     # Preventive Maintenance URLs
     path('pm/', PreventiveMaintenanceListView.as_view(), name='pm-list'),
-    path('analysis/', FailureAnalysisView.as_view(), name='failure-analysis'),
+    
     
     path('pm/', PreventiveMaintenanceListView.as_view(), name='pm-list'),
     # --- ADD THESE NEW LINES ---
@@ -61,4 +67,12 @@ urlpatterns = [
     path('pm/<int:pk>/edit/', PreventiveMaintenanceUpdateView.as_view(), name='pm-update'),
     path('pm/<int:pk>/delete/', PreventiveMaintenanceDeleteView.as_view(), name='pm-delete'),
     path('pm/<int:pk>/complete/', complete_pm_view, name='pm-complete'),
+    path('analysis/parts/', PartUsageAnalysisView.as_view(), name='part-usage-analysis'),
+    path('analysis/', FailureAnalysisView.as_view(), name='failure-analysis'),
+    path('analysis/predictive/', PredictiveAnalysisView.as_view(), name='predictive-analysis'),
+    path('analysis/cost/', CostAnalysisView.as_view(), name='cost-analysis'),
+    path('solutions/', SolutionFinderView.as_view(), name='solution-finder'),
+
+
+
 ]

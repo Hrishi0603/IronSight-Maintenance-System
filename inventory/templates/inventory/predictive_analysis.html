@@ -1,0 +1,49 @@
+{% extends 'inventory/base.html' %}
+{% block page_title %}Predictive Analysis{% endblock %}
+{% block header_title %}Predictive Maintenance Suggestions{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        PM Schedule Suggestions Based on Failure History
+    </div>
+    <div class="card-body">
+        <p class="text-muted">The system has identified recurring breakdowns with consistent solutions. These are strong candidates to be turned into scheduled Preventive Maintenance tasks to prevent future failures.</p>
+        
+        {% if pm_suggestions %}
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Equipment</th>
+                        <th>Recurring Problem</th>
+                        <th>Common Corrective Action</th>
+                        <th class="text-center">Breakdowns</th>
+                        <th class="text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for suggestion in pm_suggestions %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'equipment-detail' suggestion.equipment__id %}">
+                                    {{ suggestion.equipment__name }}
+                                </a>
+                            </td>
+                            <td>{{ suggestion.problem_description|capfirst }}</td>
+                            <td>{{ suggestion.corrective_action|capfirst }}</td>
+                            <td class="text-center">{{ suggestion.occurrence_count }}</td>
+                            <td class="text-center">
+                                <a href="{% url 'pm-create' %}?equipment={{ suggestion.equipment__id }}&task={{ suggestion.corrective_action }}" class="btn btn-sm btn-success">
+                                    <i class="fa-solid fa-plus"></i> Create PM
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No new PM suggestions found based on the current maintenance history.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
